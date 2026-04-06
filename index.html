@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newton's Laws of Motion — Interactive Simulations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1a1a25;
+            --border: #2a2a3a;
+            --text: #e8e8f0;
+            --text-dim: #8888a0;
+            --accent1: #00d4ff;
+            --accent2: #ff6b35;
+            --accent3: #a855f7;
+            --gradient1: linear-gradient(135deg, #00d4ff22, #00d4ff08);
+            --gradient2: linear-gradient(135deg, #ff6b3522, #ff6b3508);
+            --gradient3: linear-gradient(135deg, #a855f722, #a855f708);
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background stars */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.25) 0%, transparent 100%),
+                radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 85% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 95% 70%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 20% 90%, rgba(255,255,255,0.25) 0%, transparent 100%),
+                radial-gradient(1px 1px at 60% 30%, rgba(255,255,255,0.15) 0%, transparent 100%),
+                radial-gradient(1px 1px at 40% 75%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 75% 15%, rgba(255,255,255,0.3) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent1);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        .badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent1);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent1);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        h1 {
+            font-size: clamp(36px, 6vw, 64px);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            letter-spacing: -0.02em;
+        }
+
+        h1 .gradient-text {
+            background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .laws-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+
+        .law-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .law-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .law-card.law1:hover {
+            border-color: var(--accent1);
+            box-shadow: 0 20px 60px -20px rgba(0, 212, 255, 0.25);
+        }
+
+        .law-card.law2:hover {
+            border-color: var(--accent2);
+            box-shadow: 0 20px 60px -20px rgba(255, 107, 53, 0.25);
+        }
+
+        .law-card.law3:hover {
+            border-color: var(--accent3);
+            box-shadow: 0 20px 60px -20px rgba(168, 85, 247, 0.25);
+        }
+
+        .card-preview {
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-preview canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .card-body {
+            padding: 28px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .law-number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .law1 .law-number { color: var(--accent1); }
+        .law2 .law-number { color: var(--accent2); }
+        .law3 .law-number { color: var(--accent3); }
+
+        .card-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .card-example {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .card-example strong {
+            color: var(--text);
+        }
+
+        .card-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+        .tag {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 100px;
+            border: 1px solid;
+        }
+
+        .law1 .tag { color: var(--accent1); border-color: rgba(0, 212, 255, 0.3); background: rgba(0, 212, 255, 0.08); }
+        .law2 .tag { color: var(--accent2); border-color: rgba(255, 107, 53, 0.3); background: rgba(255, 107, 53, 0.08); }
+        .law3 .tag { color: var(--accent3); border-color: rgba(168, 85, 247, 0.3); background: rgba(168, 85, 247, 0.08); }
+
+        .cta-row {
+            display: flex;
+            justify-content: center;
+        }
+
+        .explore-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .explore-btn:hover {
+            background: var(--surface);
+            border-color: var(--accent1);
+            color: var(--accent1);
+        }
+
+        .explore-btn svg { transition: transform 0.2s ease; }
+        .explore-btn:hover svg { transform: translateX(3px); }
+
+        footer {
+            text-align: center;
+            padding: 40px 24px;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        footer span {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="badge">Interactive 3D Simulations</div>
+            <h1>Newton's Laws of <span class="gradient-text">Motion</span></h1>
+            <p class="subtitle">Three interactive 3D simulations — one per law. Drag to orbit, scroll to zoom, and use the controls to see physics in action.</p>
+        </header>
+
+        <div class="laws-grid">
+            <!-- Law 1 Card -->
+            <a href="law1-inertia.html" class="law-card law1">
+                <div class="card-preview" id="preview1"></div>
+                <div class="card-body">
+                    <div class="law-number">Newton's First Law</div>
+                    <div class="card-title">Law of Inertia</div>
+                    <div class="card-example"><strong>Hockey Puck on Ice</strong> — Once sliding, a puck keeps sliding forever unless a force acts on it. No force = no change in motion.</div>
+                    <div class="card-tags">
+                        <span class="tag">Inertia</span>
+                        <span class="tag">Constant Velocity</span>
+                        <span class="tag">Friction</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Law 2 Card -->
+            <a href="law2-fma.html" class="law-card law2">
+                <div class="card-preview" id="preview2"></div>
+                <div class="card-body">
+                    <div class="law-number">Newton's Second Law</div>
+                    <div class="card-title">Force = Mass × Acceleration</div>
+                    <div class="card-example"><strong>Rocket Launch</strong> — More thrust gives more acceleration. More mass means less acceleration for the same force. a = F / m.</div>
+                    <div class="card-tags">
+                        <span class="tag">F = ma</span>
+                        <span class="tag">Thrust</span>
+                        <span class="tag">Acceleration</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Law 3 Card -->
+            <a href="law3-action-reaction.html" class="law-card law3">
+                <div class="card-preview" id="preview3"></div>
+                <div class="card-body">
+                    <div class="law-number">Newton's Third Law</div>
+                    <div class="card-title">Action = Reaction</div>
+                    <div class="card-example"><strong>Balloon Rocket</strong> — Air rushes out backward (action) — the balloon pushes forward (reaction). Forces always come in equal, opposite pairs.</div>
+                    <div class="card-tags">
+                        <span class="tag">Equal &amp; Opposite</span>
+                        <span class="tag">Momentum</span>
+                        <span class="tag">Conservation</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="cta-row">
+            <a href="law1-inertia.html" class="explore-btn">
+                Start with Law 1
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <footer>
+        <span>Newton's Laws</span> &mdash; Interactive 3D Physics Simulations
+    </footer>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        function makePreview(containerId, setupFn) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(el.clientWidth, el.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            el.appendChild(renderer.domElement);
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, el.clientWidth / el.clientHeight, 0.1, 100);
+            camera.position.set(5, 4, 8);
+
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.enableZoom = false;
+            controls.enablePan = false;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.5;
+            controls.target.set(0, 0, 0);
+
+            setupFn(scene, camera);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // Law 1 preview: puck on ice
+        makePreview('preview1', (scene) => {
+            scene.background = new THREE.Color(0x0a1628);
+
+            const light = new THREE.DirectionalLight(0xffffff, 2);
+            light.position.set(5, 10, 5);
+            light.castShadow = true;
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x4488cc, 0.5));
+
+            // Ice surface
+            const iceMat = new THREE.MeshStandardMaterial({ color: 0x88ccee, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.8 });
+            const ice = new THREE.Mesh(new THREE.BoxGeometry(12, 0.1, 12), iceMat);
+            ice.position.y = -0.05;
+            ice.receiveShadow = true;
+            scene.add(ice);
+
+            // Grid
+            const grid = new THREE.GridHelper(12, 12, 0x00d4ff, 0x005577);
+            grid.position.y = 0.01;
+            scene.add(grid);
+
+            // Puck
+            const puckMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.3, metalness: 0.5 });
+            const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 32), puckMat);
+            puck.position.set(0, 0.06, 0);
+            puck.castShadow = true;
+            scene.add(puck);
+
+            // Red stripe on puck
+            const stripeMat = new THREE.MeshStandardMaterial({ color: 0xff3333, roughness: 0.4 });
+            const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 8, 32), stripeMat);
+            stripe.rotation.x = Math.PI / 2;
+            stripe.position.y = 0.07;
+            puck.add(stripe);
+
+            // Motion arrow
+            const arrowDir = new THREE.Vector3(1, 0, 0);
+            const arrowHelper = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(0, 0.5, 0), 1.5, 0x00d4ff, 0.3, 0.2);
+            arrowHelper.position.set(-0.8, 0, 0);
+            scene.add(arrowHelper);
+        });
+
+        // Law 2 preview: rocket
+        makePreview('preview2', (scene) => {
+            scene.background = new THREE.Color(0x0a0a0f);
+
+            const light = new THREE.DirectionalLight(0xffffff, 2);
+            light.position.set(5, 10, 5);
+            light.castShadow = true;
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x4466aa, 0.5));
+
+            // Launch pad
+            const padMat = new THREE.MeshStandardMaterial({ color: 0x333344, roughness: 0.8 });
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.2, 16), padMat);
+            pad.position.y = 0.1;
+            scene.add(pad);
+
+            // Rocket body
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.3, metalness: 0.6 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2, 16), bodyMat);
+            body.position.y = 1.2;
+            body.castShadow = true;
+            scene.add(body);
+
+            // Rocket nose cone
+            const noseMat = new THREE.MeshStandardMaterial({ color: 0xff3300, roughness: 0.4 });
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 16), noseMat);
+            nose.position.y = 2.55;
+            scene.add(nose);
+
+            // Fins
+            const finMat = new THREE.MeshStandardMaterial({ color: 0xff3300, roughness: 0.5 });
+            for (let i = 0; i < 4; i++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.4), finMat);
+                fin.position.set(0, 0.5, 0);
+                fin.rotation.y = (i / 4) * Math.PI * 2;
+                const finGroup = new THREE.Group();
+                finGroup.add(fin);
+                finGroup.rotation.y = (i / 4) * Math.PI * 2;
+                finGroup.position.set(Math.cos((i / 4) * Math.PI * 2) * 0.3, 0, Math.sin((i / 4) * Math.PI * 2) * 0.3);
+                scene.add(finGroup);
+            }
+
+            // Thrust flame
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.9 });
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 16), flameMat);
+            flame.position.y = -0.3;
+            scene.add(flame);
+
+            const innerFlameMat = new THREE.MeshBasicMaterial({ color: 0xffff00, transparent: true, opacity: 0.9 });
+            const innerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 16), innerFlameMat);
+            innerFlame.position.y = -0.1;
+            scene.add(innerFlame);
+
+            // Thrust arrow
+            const arrowDir = new THREE.Vector3(0, 1, 0);
+            const arrowHelper = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(1.5, 1, 0), 1.5, 0xff6b35, 0.3, 0.2);
+            scene.add(arrowHelper);
+
+            // Weight arrow
+            const arrowDir2 = new THREE.Vector3(0, -1, 0);
+            const arrowHelper2 = new THREE.ArrowHelper(arrowDir2, new THREE.Vector3(-1.5, 1, 0), 1.5, 0x8888ff, 0.3, 0.2);
+            scene.add(arrowHelper2);
+        });
+
+        // Law 3 preview: balloon rocket
+        makePreview('preview3', (scene) => {
+            scene.background = new THREE.Color(0x0a0a1a);
+
+            const light = new THREE.DirectionalLight(0xffffff, 2);
+            light.position.set(5, 10, 5);
+            light.castShadow = true;
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x6644aa, 0.5));
+
+            // String track
+            const stringGeo = new THREE.CylinderGeometry(0.02, 0.02, 10, 8);
+            const stringMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+            const stringMesh = new THREE.Mesh(stringGeo, stringMat);
+            stringMesh.rotation.z = Math.PI / 2;
+            stringMesh.position.set(0, 1, 0);
+            scene.add(stringMesh);
+
+            // Balloon
+            const balloonMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.3, metalness: 0.1 });
+            const balloon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), balloonMat);
+            balloon.position.set(1.5, 1, 0);
+            balloon.scale.set(1, 1.4, 1);
+            balloon.castShadow = true;
+            scene.add(balloon);
+
+            // Balloon nozzle
+            const nozzleMat = new THREE.MeshStandardMaterial({ color: 0xff3333 });
+            const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 8), nozzleMat);
+            nozzle.position.set(1.5, 0.95, 0);
+            scene.add(nozzle);
+
+            // Straw on balloon
+            const strawMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8), strawMat);
+            straw.rotation.z = Math.PI / 2;
+            straw.position.set(1.9, 1, 0);
+            scene.add(straw);
+
+            // Action arrow (right, showing air going out)
+            const actionArrow = new THREE.ArrowHelper(
+                new THREE.Vector3(1, 0, 0),
+                new THREE.Vector3(0, 1, 0),
+                1.2, 0xff4444, 0.3, 0.15
+            );
+            actionArrow.position.set(0, 1, 0);
+            scene.add(actionArrow);
+
+            // Reaction arrow (left, showing balloon going left)
+            const reactionArrow = new THREE.ArrowHelper(
+                new THREE.Vector3(-1, 0, 0),
+                new THREE.Vector3(3, 1, 0),
+                1.2, 0x44ff88, 0.3, 0.15
+            );
+            reactionArrow.position.set(3, 1, 0);
+            scene.add(reactionArrow);
+
+            // Ejected particles
+            for (let i = 0; i < 8; i++) {
+                const pMat = new THREE.MeshBasicMaterial({ color: 0xaaaaff, transparent: true, opacity: 0.6 });
+                const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), pMat);
+                p.position.set(-1 - i * 0.3, 1 + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.2);
+                scene.add(p);
+            }
+        });
+    </script>
+</body>
+</html>

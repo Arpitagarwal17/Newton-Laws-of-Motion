@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Law 3 — Action &amp; Reaction | Newton's Laws</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a12; --surface: #13131e; --surface2: #1a1a28;
+            --border: #2a2a40; --text: #e8e8f0; --text-dim: #8888a8;
+            --accent: #a855f7; --accent2: #44ff88; --accent3: #ff6644;
+            --success: #44ff88;
+        }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+        .layout { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+
+        .canvas-area { position: relative; background: #080812; }
+        #three-canvas { display: block; width: 100%; height: 100%; }
+
+        .canvas-overlay {
+            position: absolute; bottom: 24px; left: 24px; right: 24px;
+            display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+        }
+        .readout {
+            font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+            background: rgba(0,0,0,0.75); border: 1px solid var(--border);
+            padding: 10px 16px; border-radius: 10px; backdrop-filter: blur(12px);
+            display: flex; gap: 20px; flex-wrap: wrap;
+        }
+        .readout-item { display: flex; align-items: center; gap: 8px; }
+        .readout-label { color: var(--text-dim); font-size: 11px; }
+        .readout-value { color: var(--accent); font-weight: 500; min-width: 80px; }
+        .readout-value.green { color: var(--success); }
+        .readout-value.red { color: var(--accent3); }
+
+        .hint { font-size: 12px; color: var(--text-dim); background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid var(--border); }
+
+        .sidebar { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+        .sidebar-header { padding: 24px 24px 16px; border-bottom: 1px solid var(--border); }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); text-decoration: none; font-size: 13px; font-weight: 500; margin-bottom: 16px; transition: color 0.2s; }
+        .back-link:hover { color: var(--accent); }
+        .law-badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); padding: 3px 10px; border-radius: 100px; margin-bottom: 8px; }
+        .sidebar-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+        .sidebar-subtitle { font-size: 14px; color: var(--text-dim); }
+        .sidebar-section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+        .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 14px; }
+
+        .control-row { margin-bottom: 16px; }
+        .control-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+        .control-label span:last-child { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); font-weight: 500; }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px; background: var(--surface2); outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 8px rgba(168,85,247,0.5); }
+
+        .btn { width: 100%; padding: 14px 20px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: #bb66ff; }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-group { display: flex; flex-direction: column; gap: 10px; }
+
+        .status-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; font-size: 13px; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+        .status-dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 0.6s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .info-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+        .example-title { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .example-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin-bottom: 12px; }
+        .example-desc strong { color: var(--text); }
+        .formula { font-family: 'IBM Plex Mono', monospace; font-size: 14px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); padding: 10px 14px; border-radius: 8px; color: var(--accent); text-align: center; }
+        .explanation { font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+        .explanation strong { color: var(--text); }
+        .explanation p + p { margin-top: 10px; }
+        .law-statement { font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--text); padding: 16px; background: rgba(168,85,247,0.05); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; margin-bottom: 4px; }
+
+        /* Momentum display */
+        .momentum-bar {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 12px; padding: 14px; margin-bottom: 16px;
+        }
+        .momentum-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+        .momentum-row:last-child { margin-bottom: 0; }
+        .momentum-label { color: var(--text-dim); }
+        .momentum-value { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+        .momentum-bar-rule { height: 2px; background: var(--border); border-radius: 1px; margin: 10px 0; }
+        .momentum-bar-fill { height: 100%; border-radius: 1px; transition: width 0.3s; }
+        .action-fill { background: var(--accent3); }
+        .reaction-fill { background: var(--success); }
+
+        .force-legend { display: flex; flex-direction: column; gap: 8px; }
+        .force-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        .force-arrow-line { width: 24px; height: 3px; border-radius: 2px; }
+        .force-arrow-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+
+        /* Equation display */
+        .equation-box {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 16px;
+        }
+        .equation-main { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 500; color: var(--accent); }
+        .equation-sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="canvas-area">
+            <canvas id="three-canvas"></canvas>
+            <div class="canvas-overlay">
+                <div class="readout">
+                    <div class="readout-item">
+                        <span class="readout-label">Balloon Force</span>
+                        <span class="readout-value red" id="action-readout">0.00 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Rocket Force</span>
+                        <span class="readout-value green" id="reaction-readout">0.00 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Balloon Momentum</span>
+                        <span class="readout-value red" id="action-p-readout">0.00 kg\u00B7m/s</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Rocket Momentum</span>
+                        <span class="readout-value green" id="reaction-p-readout">0.00 kg\u00B7m/s</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Total Momentum</span>
+                        <span class="readout-value" id="total-p-readout">0.00 kg\u00B7m/s</span>
+                    </div>
+                </div>
+                <div class="hint">Drag to orbit &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Forces are always equal and opposite</div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <a href="index.html" class="back-link">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    All Laws
+                </a>
+                <div class="law-badge">Newton's Third Law</div>
+                <div class="sidebar-title">Action &amp; Reaction</div>
+                <div class="sidebar-subtitle">For every action, there is an equal and opposite reaction.</div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Controls</div>
+                <div class="status-bar" id="status-bar">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">Balloon inflated &mdash; ready to release</span>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label"><span>Air Pressure (Balloon Size)</span><span id="pressure-label">80%</span></div>
+                    <input type="range" id="pressure-slider" min="20" max="100" step="5" value="80">
+                </div>
+
+                <div class="equation-box">
+                    <div class="equation-main">F<sub>action</sub> = &minus;F<sub>reaction</sub></div>
+                    <div class="equation-sub">Forces are equal in magnitude, opposite in direction</div>
+                </div>
+
+                <div class="momentum-bar">
+                    <div class="momentum-row">
+                        <span class="momentum-label">Air (action)</span>
+                        <span class="momentum-value red" id="p-action-bar-label">0</span>
+                    </div>
+                    <div class="momentum-bar-rule">
+                        <div class="momentum-bar-fill action-fill" id="p-action-bar" style="width:0%"></div>
+                    </div>
+                    <div class="momentum-row">
+                        <span class="momentum-label">Balloon (reaction)</span>
+                        <span class="momentum-value green" id="p-reaction-bar-label">0</span>
+                    </div>
+                    <div class="momentum-bar-rule">
+                        <div class="momentum-bar-fill reaction-fill" id="p-reaction-bar" style="width:0%"></div>
+                    </div>
+                    <div class="momentum-row" style="margin-top:8px;">
+                        <span class="momentum-label" style="font-weight:600;">Total Momentum</span>
+                        <span class="momentum-value" id="p-total-bar-label" style="color:var(--accent);">Conserved = 0</span>
+                    </div>
+                </div>
+
+                <div class="force-legend">
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#ff6644;"></div>
+                            <div class="force-arrow-head" style="border-left: 8px solid #ff6644;"></div>
+                        </div>
+                        <span>Action (air rushing out)</span>
+                    </div>
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#44ff88;"></div>
+                            <div class="force-arrow-head" style="border-left: 8px solid #44ff88;"></div>
+                        </div>
+                        <span>Reaction (balloon pushed forward)</span>
+                    </div>
+                </div>
+
+                <div class="btn-group" style="margin-top:16px;">
+                    <button class="btn btn-primary" id="release-btn">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M5 8l3-3 3 3M5 8l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Release Balloon
+                    </button>
+                    <button class="btn btn-secondary" id="reset-btn">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 0 1.5-4M2 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Inflate &amp; Reset
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Real-Life Example</div>
+                <div class="info-card">
+                    <div class="example-title">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="var(--accent)" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        Balloon Rocket
+                    </div>
+                    <div class="example-desc">
+                        When you inflate a balloon and let go, air rushes <strong>out the nozzle backward</strong> (action). The balloon is simultaneously pushed <strong>forward</strong> (reaction). The balloon doesn't push against the air &mdash; it <strong>is</strong> the air pushing back. This is why rockets work in space: no air needed!
+                    </div>
+                    <div class="formula">Momentum is always conserved: p<sub>total</sub> = p<sub>air</sub> + p<sub>balloon</sub> = 0</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Why Does This Happen?</div>
+                <div class="info-card">
+                    <div class="explanation">
+                        <p>Forces <strong>never exist alone</strong>. When the balloon pushes air out, the air pushes back on the balloon with equal force. This is the nature of force interactions &mdash; they come in pairs.</p>
+                        <p>The <strong>momentum principle</strong> explains why: in a closed system with no external forces, total momentum is conserved. When the balloon starts, total momentum is zero. As air gains negative momentum (backward), the balloon must gain positive momentum (forward) to keep the total at zero.</p>
+                        <p>The more air pressure, the more particles rushing out, the stronger both forces become &mdash; and the faster the balloon flies. Try adjusting the pressure slider!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">The Law</div>
+                <div class="law-statement">"For every action (force), there is an equal and opposite reaction (force)."</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Scene
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.3;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x080812);
+        scene.fog = new THREE.FogExp2(0x080812, 0.03);
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+        camera.position.set(0, 3, 10);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.target.set(0, 1, 0);
+        controls.minDistance = 2;
+        controls.maxDistance = 30;
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0x332255, 0.5));
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        sunLight.position.set(5, 10, 5);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.far = 50;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 20;
+        sunLight.shadow.camera.bottom = -5;
+        scene.add(sunLight);
+        scene.add(new THREE.DirectionalLight(0x8844ff, 0.4).translateX(-3).translateY(2));
+
+        // Room environment
+        const roomMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9, side: THREE.BackSide });
+        const room = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 12), roomMat);
+        room.position.y = 5;
+        scene.add(room);
+
+        // Floor
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.8 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // String track
+        const stringGeo = new THREE.CylinderGeometry(0.02, 0.02, 14, 8);
+        const stringMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+        const stringMesh = new THREE.Mesh(stringGeo, stringMat);
+        stringMesh.rotation.z = Math.PI / 2;
+        stringMesh.position.set(0, 2, 0);
+        scene.add(stringMesh);
+
+        // String end supports
+        const supportMat = new THREE.MeshStandardMaterial({ color: 0x444455, roughness: 0.6 });
+        for (let side of [-7, 7]) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 16), supportMat);
+            post.position.set(side, 1.5, 0);
+            scene.add(post);
+            const postTop = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), supportMat);
+            postTop.position.set(side, 3, 0);
+            scene.add(postTop);
+        }
+
+        // Straw slider on string
+        const strawGroup = new THREE.Group();
+        const strawMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), strawMat);
+        straw.rotation.z = Math.PI / 2;
+        strawGroup.add(straw);
+        strawGroup.position.set(-5, 2, 0);
+        scene.add(strawGroup);
+
+        // Balloon group
+        const balloonGroup = new THREE.Group();
+        strawGroup.add(balloonGroup);
+        balloonGroup.position.x = 0.5;
+
+        // Balloon body
+        const balloonMat = new THREE.MeshStandardMaterial({
+            color: 0xa855f7, roughness: 0.25, metalness: 0.1,
+            transparent: true, opacity: 0.9
+        });
+        const balloonBody = new THREE.Mesh(
+            new THREE.SphereGeometry(0.5, 32, 32),
+            balloonMat
+        );
+        balloonBody.scale.set(1, 1.4, 1);
+        balloonBody.castShadow = true;
+        balloonGroup.add(balloonBody);
+
+        // Balloon knot
+        const knotMat = new THREE.MeshStandardMaterial({ color: 0x8833cc });
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), knotMat);
+        knot.position.y = -0.65;
+        balloonGroup.add(knot);
+
+        // Balloon tie string
+        const tieStrMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+        const tieStr = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), tieStrMat);
+        tieStr.position.y = -0.75;
+        balloonGroup.add(tieStr);
+
+        // Balloon nozzle
+        const nozzleMat = new THREE.MeshStandardMaterial({ color: 0xff3333 });
+        const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.12, 8), nozzleMat);
+        nozzle.position.y = -0.8;
+        balloonGroup.add(nozzle);
+
+        // Ejected air particles
+        const particleCount = 100;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        const particleVelocities = [];
+        const particleLifetimes = new Float32Array(particleCount);
+        const particleSpeeds = [];
+
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i * 3] = 0;
+            particlePositions[i * 3 + 1] = -999;
+            particlePositions[i * 3 + 2] = 0;
+            particleVelocities.push(new THREE.Vector3());
+            particleLifetimes[i] = -1;
+            particleSpeeds.push(1);
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+        const particleMat = new THREE.PointsMaterial({
+            color: 0xaaaaff, size: 0.08, transparent: true, opacity: 0.7, sizeAttenuation: true
+        });
+        const particles = new THREE.Points(particleGeo, particleMat);
+        scene.add(particles);
+
+        // Force arrows
+        const actionArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(1, 0, 0),
+            new THREE.Vector3(0, 0, 0),
+            0, 0xff6644, 0.5, 0.3
+        );
+        actionArrow.visible = false;
+        scene.add(actionArrow);
+
+        const reactionArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(-1, 0, 0),
+            new THREE.Vector3(0, 0, 0),
+            0, 0x44ff88, 0.5, 0.3
+        );
+        reactionArrow.visible = false;
+        scene.add(reactionArrow);
+
+        // Balloon scale indicator
+        let balloonScale = 0.8;
+
+        // DOM
+        const pressureSlider = document.getElementById('pressure-slider');
+        const pressureLabel = document.getElementById('pressure-label');
+        const releaseBtn = document.getElementById('release-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const actionReadout = document.getElementById('action-readout');
+        const reactionReadout = document.getElementById('reaction-readout');
+        const actionPReadout = document.getElementById('action-p-readout');
+        const reactionPReadout = document.getElementById('reaction-p-readout');
+        const totalPReadout = document.getElementById('total-p-readout');
+        const pActionBar = document.getElementById('p-action-bar');
+        const pReactionBar = document.getElementById('p-reaction-bar');
+        const pActionBarLabel = document.getElementById('p-action-bar-label');
+        const pReactionBarLabel = document.getElementById('p-reaction-bar-label');
+        const pTotalBarLabel = document.getElementById('p-total-bar-label');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        // State
+        let state = 'inflated'; // inflated, releasing, done
+        let balloonX = -5;
+        let balloonVelocity = 0;
+        let pressure = 80;
+        let elapsed = 0;
+        let lastTime = 0;
+        let particleIndex = 0;
+        let currentForce = 0;
+        let currentMomentum = 0;
+        const maxMomentumDisplay = 5;
+
+        function resize() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        function updateBalloonScale() {
+            balloonScale = 0.5 + (pressure / 100) * 0.7;
+            balloonBody.scale.set(balloonScale, balloonScale * 1.4, balloonScale);
+        }
+
+        pressureSlider.addEventListener('input', () => {
+            pressure = parseInt(pressureSlider.value);
+            pressureLabel.textContent = pressure + '%';
+            updateBalloonScale();
+        });
+
+        releaseBtn.addEventListener('click', () => {
+            if (state === 'inflated') {
+                state = 'releasing';
+                updateStatus('releasing');
+                releaseBtn.disabled = true;
+                pressureSlider.disabled = true;
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            state = 'inflated';
+            balloonX = -5;
+            balloonVelocity = 0;
+            elapsed = 0;
+            currentForce = 0;
+            currentMomentum = 0;
+            balloonGroup.position.x = 0;
+            strawGroup.position.x = -5;
+            balloonBody.scale.set(balloonScale, balloonScale * 1.4, balloonScale);
+            actionArrow.visible = false;
+            reactionArrow.visible = false;
+            actionReadout.textContent = '0.00 N';
+            reactionReadout.textContent = '0.00 N';
+            actionPReadout.textContent = '0.00 kg\u00B7m/s';
+            reactionPReadout.textContent = '0.00 kg\u00B7m/s';
+            totalPReadout.textContent = '0.00 kg\u00B7m/s';
+            pActionBar.style.width = '0%';
+            pReactionBar.style.width = '0%';
+            pActionBarLabel.textContent = '0';
+            pReactionBarLabel.textContent = '0';
+            pTotalBarLabel.textContent = 'Conserved = 0';
+            updateStatus('inflated');
+            releaseBtn.disabled = false;
+            pressureSlider.disabled = false;
+            // Reset particles
+            const positions = particleGeo.attributes.position.array;
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3 + 1] = -999;
+            }
+            particleGeo.attributes.position.needsUpdate = true;
+        });
+
+        function updateStatus(s) {
+            if (s === 'inflated') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Balloon inflated \u2014 ready to release';
+            } else if (s === 'releasing') {
+                statusDot.className = 'status-dot active';
+                statusText.textContent = 'Air releasing \u2014 forces acting!';
+            } else if (s === 'done') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Balloon deflating \u2014 momentum conserved!';
+            }
+        }
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+
+            if (state === 'releasing' || state === 'done') {
+                elapsed += dt;
+
+                // Force from pressure (decreases as balloon deflates)
+                const deflating = Math.max(0, 1 - elapsed / 2.5);
+                currentForce = (pressure / 100) * 8 * deflating;
+
+                if (state === 'releasing' && currentForce > 0.1) {
+                    // Apply force to balloon (reaction force)
+                    balloonVelocity += (currentForce * 0.5) * dt;
+                    balloonX += balloonVelocity * dt;
+                    strawGroup.position.x = balloonX;
+                    balloonGroup.position.x = 0;
+
+                    // Deflate balloon visually
+                    const scale = balloonScale * deflating;
+                    balloonBody.scale.set(Math.max(scale, 0.1), Math.max(scale * 1.4, 0.15), Math.max(scale, 0.1));
+
+                    // Spawn particles
+                    if (Math.random() < 0.8) {
+                        const idx = particleIndex % particleCount;
+                        const positions = particleGeo.attributes.position.array;
+                        const worldNozzle = new THREE.Vector3(0, -0.8, 0);
+                        balloonGroup.localToWorld(worldNozzle);
+                        strawGroup.localToWorld(worldNozzle);
+
+                        positions[idx * 3] = worldNozzle.x;
+                        positions[idx * 3 + 1] = worldNozzle.y;
+                        positions[idx * 3 + 2] = worldNozzle.z;
+                        particleGeo.attributes.position.needsUpdate = true;
+
+                        particleVelocities[idx].set(
+                            2 + Math.random() * 3,
+                            (Math.random() - 0.5) * 1,
+                            (Math.random() - 0.5) * 1
+                        );
+                        particleLifetimes[idx] = 0;
+                        particleSpeeds[idx] = 2 + Math.random() * 2;
+                        particleIndex++;
+                    }
+
+                    // Force arrows
+                    actionArrow.visible = true;
+                    reactionArrow.visible = true;
+                    const arrowLen = Math.min(currentForce / 4, 2);
+                    actionArrow.setLength(arrowLen, 0.5, 0.3);
+                    reactionArrow.setLength(arrowLen, 0.5, 0.3);
+
+                    const worldBalloon = new THREE.Vector3();
+                    balloonGroup.getWorldPosition(worldBalloon);
+                    actionArrow.position.set(worldBalloon.x + 1, worldBalloon.y, worldBalloon.z);
+                    reactionArrow.position.set(worldBalloon.x - 1, worldBalloon.y, worldBalloon.z);
+                }
+
+                if (currentForce <= 0.1 && state === 'releasing') {
+                    state = 'done';
+                    updateStatus('done');
+                    actionArrow.visible = false;
+                    reactionArrow.visible = false;
+                }
+
+                // Update particles
+                const positions = particleGeo.attributes.position.array;
+                for (let i = 0; i < particleCount; i++) {
+                    if (particleLifetimes[i] >= 0) {
+                        particleLifetimes[i] += dt;
+                        if (particleLifetimes[i] > 1.5) {
+                            particleLifetimes[i] = -1;
+                            positions[i * 3 + 1] = -999;
+                        } else {
+                            positions[i * 3] += particleVelocities[i].x * dt * particleSpeeds[i];
+                            positions[i * 3 + 1] += particleVelocities[i].y * dt;
+                            positions[i * 3 + 2] += particleVelocities[i].z * dt;
+                        }
+                    }
+                }
+                particleGeo.attributes.position.needsUpdate = true;
+
+                // Momentum
+                const airMomentum = Math.abs(balloonVelocity) * 0.1 * (pressure / 100);
+                const rocketMomentum = Math.abs(balloonVelocity) * 0.5;
+                const totalMomentum = rocketMomentum - airMomentum;
+
+                // Readouts
+                actionReadout.textContent = currentForce.toFixed(2) + ' N';
+                reactionReadout.textContent = currentForce.toFixed(2) + ' N';
+                actionPReadout.textContent = '-' + airMomentum.toFixed(2) + ' kg\u00B7m/s';
+                reactionPReadout.textContent = '+' + rocketMomentum.toFixed(2) + ' kg\u00B7m/s';
+                totalPReadout.textContent = totalMomentum.toFixed(2) + ' kg\u00B7m/s';
+
+                // Bars
+                const actionPct = Math.min((airMomentum / maxMomentumDisplay) * 100, 100);
+                const reactionPct = Math.min((rocketMomentum / maxMomentumDisplay) * 100, 100);
+                pActionBar.style.width = actionPct + '%';
+                pReactionBar.style.width = reactionPct + '%';
+                pActionBarLabel.textContent = '-' + airMomentum.toFixed(2);
+                pReactionBarLabel.textContent = '+' + rocketMomentum.toFixed(2);
+                pTotalBarLabel.textContent = 'Conserved \u2248 ' + totalMomentum.toFixed(2);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        updateBalloonScale();
+        animate(0);
+    </script>
+</body>
+</html>
